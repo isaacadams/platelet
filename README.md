@@ -2,9 +2,9 @@
 
 Send a vision agent the parts of a screenshot that changed. Platelet compares two local PNGs and packs the changed regions into a smaller PNG with a JSON coordinate map. The agent can request additional context from the original frame. No network access or model credentials are needed at runtime.
 
-[![Watch the platelet demo](docs/demo.gif)](docs/demo.mp4)
+[![Watch the Platelet demo](docs/demo.gif)](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4)
 
-[Watch with sound · 18 seconds · 1080p](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4)
+[Watch with sound · 18 seconds · 1080p](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4) · [Reproduce the 80.8% pixel reduction shown in the video](examples/marrow/)
 
 ## Build and try
 
