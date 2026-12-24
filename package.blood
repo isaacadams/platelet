@@ -1,5 +1,6 @@
 Package {
     name: "platelet"
     entry: "platelet.main"
+    ffi: Ffi { symbols: ["platelet_mask"] }
     deps: [Dep { name: "image", source: .Blood }]
 }

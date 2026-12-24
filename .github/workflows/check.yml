@@ -31,3 +31,4 @@ jobs:
           "$RUNNER_TEMP/test-env/bin/pip" install Pillow
           "$RUNNER_TEMP/test-env/bin/python" tests/reconstruct.py
           "$RUNNER_TEMP/test-env/bin/python" tests/workflows.py
+          "$RUNNER_TEMP/test-env/bin/python" tests/session.py

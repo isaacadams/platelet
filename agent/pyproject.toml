@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "platelet-agent"
+version = "0.1.0"
+description = "Platelet Blood tile detector with the pframes 0.2.0 agent interface"
+requires-python = ">=3.10"
+dependencies = [
+  "pframes @ git+https://github.com/PikaChewey/deltashot.git@631413403ee91f0188fafd5128b622246f37c61b"
+]
+
+[project.optional-dependencies]
+desktop = ["mcp>=2.3,<3", "mss>=9,<11", "pyautogui>=0.9.54"]
+test = ["pytest>=8", "hypothesis>=6.100"]
+
+[project.scripts]
+platelet-agent = "platelet_agent:main"

@@ -1,0 +1,58 @@
+name: pframes compatibility
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upstream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PLATELET_BIN: ${{ github.workspace }}/platelet
+      PLATELET_LIBRARY: ${{ github.workspace }}/libplatelet.so
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Blood 0.0.22
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fLsS --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.22/blood-0.0.22-linux-x86_64.tar.gz -o blood.tar.gz
+          echo 'f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b  blood.tar.gz' | sha256sum --check
+          mkdir compiler
+          tar -xzf blood.tar.gz -C compiler
+          echo "$PWD/compiler" >> "$GITHUB_PATH"
+      - name: Build native CLI and shared detector
+        run: |
+          blood pkg fetch
+          blood build --release -o platelet
+          blood build platelet.mask_rgb --release --emit cdylib -o libplatelet.so
+      - uses: actions/checkout@v4
+        with:
+          repository: PikaChewey/deltashot
+          ref: 631413403ee91f0188fafd5128b622246f37c61b
+          path: .cache/reference
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Install reference dependencies and headless Chromium
+        working-directory: .cache/reference
+        run: |
+          uv sync --frozen --all-extras --python 3.12
+          .venv/bin/python -m playwright install --with-deps chromium
+      - name: Compare raw masks and test both transports
+        working-directory: .cache/reference
+        run: |
+          env -u PLATELET_LIBRARY .venv/bin/python "$GITHUB_WORKSPACE/tests/adapter.py"
+          .venv/bin/python "$GITHUB_WORKSPACE/tests/adapter.py"
+      - name: Run all 472 reference tests using the native library
+        working-directory: .cache/reference
+        run: |
+          .venv/bin/python "$GITHUB_WORKSPACE/tests/upstream.py" . --junitxml="$RUNNER_TEMP/upstream.xml"
+          .venv/bin/python - <<'PY'
+          import os
+          from xml.etree import ElementTree as ET
+          cases = ET.parse(os.path.join(os.environ["RUNNER_TEMP"], "upstream.xml")).findall(".//testcase")
+          assert len(cases) == 472 and all(c.find("skipped") is None for c in cases)
+          PY

@@ -70,12 +70,12 @@ priv fn changed(a: image.Image, b: image.Image) -> Vec<Region> {
 }
 
 @derive(Copy)
-priv struct Size {
+pub struct Size {
     w: u64 = 0
     h: u64 = 0
 }
 
-priv fn Size.area(s: Size) -> u64 { s.w * s.h }
+pub fn Size.area(s: Size) -> u64 { s.w * s.h }
 
 // Choose a shelf width by evaluating a range of row breaks. Keep source order.
 priv fn shelves(mut regions: Vec<Region>, limit: u64) -> Size {
@@ -131,7 +131,7 @@ priv fn render(images: Vec<image.Image>, regions: Vec<Region>, size: Size) -> im
     image.Image { w: size.w.to_u32(), h: size.h.to_u32(), pixels }
 }
 
-priv const USAGE: str = "Platelet • PNG regions for agents\n  platelet diff BEFORE AFTER OUT\n  platelet pack OUT INPUT...\n  platelet focus INPUT X Y WIDTH HEIGHT OUT\nUse a fresh output path. JSON goes to stdout.\n"
+priv const USAGE: str = "Platelet • PNG regions for agents\n  platelet encode SESSION INPUT OUT [--refresh] [--max-side N] [--interval N] [--max-chain N] [--context-start N] [--no-scroll] [--peak N --mean N] [--patch 28|32]\n  platelet diff BEFORE AFTER OUT\n  platelet pack OUT INPUT...\n  platelet focus INPUT X Y WIDTH HEIGHT OUT\nUse a fresh output path. JSON goes to stdout.\n"
 
 priv fn reject(message: str) -> u8 needs { std.sys.Stdio } {
     std.sys.Stdio.eprintln("platelet: $message")
@@ -148,6 +148,8 @@ priv fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { st
         return 0
     }
     let mode = args[0].clone()
+    if mode == "tiles" { return tiles(args)? }
+    if mode == "encode" { return encode(args)? }
     let images: Vec<image.Image> = []
     let regions: Vec<Region> = []
     let source_pixels: u64 = 0

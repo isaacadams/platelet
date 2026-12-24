@@ -3,3 +3,9 @@
 /platelet
 /platelet.exe
 __pycache__/
+/libplatelet.so
+/libplatelet.dylib
+/agent/build/
+/agent/*.egg-info/
+.pytest_cache/
+.hypothesis/

@@ -1,6 +1,8 @@
 # Platelet and pframes 0.2.0
 
-Platelet handles local PNG pairs, crops and packed regions. A caller must store the previous image and apply the returned coordinates. pframes can track what an agent has seen, invalidate state, compensate for scrolling, tolerate controlled drift and map scaled coordinates. Platelet lacks those features, live capture, session replay, MCP and model-specific token estimates. Scrolling can require a full refresh.
+This is the historical audit of the pairwise CLI through 9f1bafd. See [current session and integration support](docs/agent.md) for the follow-up implementation.
+
+At that revision Platelet handles local PNG pairs, crops and packed regions. A caller must store the previous image and apply the returned coordinates. pframes can track what an agent has seen, invalidate state, compensate for scrolling, tolerate controlled drift and map scaled coordinates. Platelet lacks those features, live capture, session replay, MCP and model-specific token estimates. Scrolling can require a full refresh.
 
 ## What the upstream tests exposed
 

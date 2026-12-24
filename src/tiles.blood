@@ -1,0 +1,92 @@
+namespace platelet
+
+// Maximum absolute channel difference for one pixel.
+priv fn difference(a: [u8], b: [u8], offset: u64, channels: u64) -> u64 {
+    let peak: u8 = 0
+    for i in offset..(offset + channels) {
+        let delta = if a[i] > b[i] { a[i] - b[i] } else { b[i] - a[i] }
+        peak = std.num.max(peak, delta)
+    }
+    peak.to_u64()
+}
+
+@derive(Copy)
+priv struct Detector {
+    peak: u64
+    mean: f64
+    minimum: u64 = 0
+    channels: u64 = 4
+}
+
+priv fn exceeds(a: [u8], b: [u8], width: u64, r: Region, d: Detector) -> bool {
+    let sum: u64 = 0
+    let count: u64 = 0
+    for y in r.y..(r.y + r.h) {
+        let start = (y * width + r.x) * d.channels
+        let end = start + r.w * d.channels
+        if a[start..end].eq(b[start..end]) { continue }
+        for x in 0..r.w {
+            let delta = difference(a, b, start + x * d.channels, d.channels)
+            if delta > d.peak {
+                count += 1
+                if count >= d.minimum { return true }
+            }
+            sum += delta
+        }
+    }
+    d.minimum == 0 && sum.to_f64() / (r.w * r.h).to_f64() > d.mean
+}
+
+// Python adapter sends two uncompressed RGB arrays. Binary mask is row-major.
+priv fn tiles(args: Vec<str>) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if args.len() != 7 { return reject("tiles requires width height tile peak mean minimum") }
+    let w = std.num.parse_u64(args[1]) ?? 0
+    let h = std.num.parse_u64(args[2]) ?? 0
+    let edge = std.num.parse_u64(args[3]) ?? 0
+    let peak = std.num.parse_u64(args[4]) ?? 256
+    let mean = std.num.parse_f64(args[5]) ?? -1.0
+    let minimum = std.num.parse_u64(args[6]) ?? { return reject("invalid minimum") }
+    if w == 0 || h == 0 || w > 32_000_000 || h > 32_000_000 || w * h > 32_000_000 ||
+        edge == 0 || edge > 32_000_000 || peak > 255 || mean < 0.0 {
+        return reject("invalid detector settings")
+    }
+    let n = w * h * 3
+    let raw = std.sys.Stdio.read_all_bytes(n * 2)?
+    if raw.len() != n * 2 { return reject("expected two RGB frames") }
+    let pixels = raw.view_of()
+    let mask: Vec<u8> = Vec.filled(((w + edge - 1) / edge) * ((h + edge - 1) / edge), 0)
+    let len = mask.len()
+    if fill_mask(pixels[0..n], pixels[n..(n*2)], mut mask.items.slice_mut(0, len), w, h, edge, peak, mean, minimum) == 0 {
+        return reject("invalid RGB input")
+    }
+    std.sys.Stdio.write_out(mask.view_of())?
+    0
+}
+
+// Same kernel for subprocess and in-process adapters. Input and output slices
+// each carry their byte length. A zero return always indicates failure.
+@export("platelet_mask")
+pub fn mask_rgb(a: [u8], b: [u8], mut mask: [u8], w: u64, h: u64, edge: u64, peak: u64, mean: f64, minimum: u64) -> u8 {
+    fill_mask(a, b, mut mask, w, h, edge, peak, mean, minimum)
+}
+
+priv fn fill_mask(a: [u8], b: [u8], mut mask: [u8], w: u64, h: u64, edge: u64, peak: u64, mean: f64, minimum: u64) -> u8 {
+    if w == 0 || h == 0 || w > 32_000_000 || h > 32_000_000 || w * h > 32_000_000 ||
+        edge == 0 || edge > 32_000_000 || peak > 255 || mean < 0.0 ||
+        a.len() != w * h * 3 || b.len() != a.len() ||
+        mask.len() != ((w + edge - 1) / edge) * ((h + edge - 1) / edge) { return 0 }
+    let settings = Detector { peak, mean, minimum, channels: 3 }
+    let i: u64 = 0
+    let y: u64 = 0
+    while y < h {
+        let x: u64 = 0
+        while x < w {
+            let r = Region { x, y, w: std.num.min(edge, w - x), h: std.num.min(edge, h - y) }
+            mask[i] = if exceeds(a, b, w, r, settings) { 1 } else { 0 }
+            x += edge
+            i += 1
+        }
+        y += edge
+    }
+    1
+}

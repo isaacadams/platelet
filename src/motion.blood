@@ -1,0 +1,106 @@
+namespace platelet
+
+// A shift copies a source rectangle of the previous belief to (x, y + dy).
+// The uncopied part stays put until it is replaced by delta pixels.
+@derive(Copy, std.Json)
+priv struct Shift {
+    x: u64 = 0
+    y: u64 = 0
+    w: u64 = 0
+    h: u64 = 0
+    dy: i64 = 0
+}
+
+// Find vertical translations from sparse, distinctive horizontal pixel runs.
+// Repeated matches (white space, separators) are weak evidence and discarded.
+priv fn detect_shift(a: image.Image, b: image.Image) -> Shift {
+    let w = a.w.to_u64()
+    let h = a.h.to_u64()
+    if w < 8 || h < 24 || h > 8192 { return Shift {} }
+    let votes: Vec<u64> = Vec.filled(h * 2, 0)
+    let best = h
+    let row = w * 4
+    let x_step = std.num.max(w / 32, 1)
+    let y_step = std.num.max(h / 32, 1)
+    let y: u64 = 0
+    while y < h {
+        let x: u64 = 0
+        while x + 4 <= w {
+            let pos = y * row + x * 4
+            let target = b.pixels[pos..(pos+16)]
+            if !a.pixels[pos..(pos+16)].eq(target) {
+                let hits: u64 = 0
+                let found: u64 = 0
+                for sy in 0..h {
+                    let old = sy * row + x * 4
+                    if a.pixels[old] == target[0] && a.pixels[old..(old+16)].eq(target) {
+                        hits += 1
+                        found = sy
+                        if hits > 1 { break }
+                    }
+                }
+                if hits == 1 {
+                    let vote = h + y - found
+                    votes[vote] += 1
+                    if votes[vote] > votes[best] { best = vote }
+                }
+            }
+            x += x_step
+        }
+        y += y_step
+    }
+    if votes[best] < 5 { return Shift {} }
+    let dy = best.to_i64() - h.to_i64()
+    let source = if best < h { h - best } else { 0 }
+    let dest = if best > h { best - h } else { 0 }
+    let left = w
+    let right: u64 = 0
+    let top = h
+    let bottom: u64 = 0
+    // Restrict the motion rectangle to actual matches. Static panels and
+    // toolbars then survive a scroll. A residual pixel pass repairs outliers.
+    for line in 0..(h - source - dest) {
+        let sy = line + source
+        let ty = line + dest
+        for col in 0..w {
+            let i = sy * row + col * 4
+            let j = ty * row + col * 4
+            if !a.pixels[j..(j+4)].eq(b.pixels[j..(j+4)]) &&
+                a.pixels[i..(i+4)].eq(b.pixels[j..(j+4)]) {
+                left = std.num.min(left, col)
+                right = std.num.max(right, col + 1)
+                top = std.num.min(top, sy)
+                bottom = std.num.max(bottom, sy + 1)
+            }
+        }
+    }
+    if right <= left || bottom <= top || (bottom - top) * 4 < h { return Shift {} }
+    Shift { x: left, y: top, w: right - left, h: bottom - top, dy }
+}
+
+priv fn translate(mut a: image.Image, motion: Shift) {
+    let row = a.w.to_u64() * 4
+    let width = motion.w * 4
+    let scratch: Vec<u8> = Vec.filled(width, 0)
+    for n in 0..motion.h {
+        let y = if motion.dy > 0 { motion.y + motion.h - n - 1 } else { motion.y + n }
+        let src = y * row + motion.x * 4
+        let dst = (y.to_i64() + motion.dy).to_u64() * row + motion.x * 4
+        scratch.copy_from_slice(0, a.pixels.view_of(), src, width)
+        a.pixels.copy_from_slice(dst, scratch.view_of(), 0, width)
+    }
+}
+
+test "a downward scroll preserves the sidebar and copies from the original" {
+    let pixels: Vec<u8> = Vec.filled(80 * 128 * 4, 0)
+    for y in 0..128 {
+        for x in 0..80 { pixels[(y * 80 + x) * 4] = y.to_u8() }
+    }
+    let a = image.Image { w: 80, h: 128, pixels: pixels.clone() }
+    let b = image.Image { w: 80, h: 128, pixels: move pixels }
+    translate(mut b, Shift { x: 20, w: 60, h: 95, dy: 33 })
+    let motion = detect_shift(a, b)
+    assert motion.x == 20 && motion.w == 60 && motion.dy == 33
+    translate(mut a, motion)
+    assert a.pixels.view_of().eq(b.pixels.view_of())
+}

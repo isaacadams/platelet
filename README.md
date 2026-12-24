@@ -2,11 +2,22 @@
 
 Your browser agent clicks **Save**. A button and status label change. Sending another full screenshot repeats almost everything the agent has already seen.
 
-**Platelet is a local CLI that compares two PNGs.** Give the agent a small image of the changed areas and a JSON map showing where they belong on the previous screen. Keep the full frame available if the agent needs more context.
+**Platelet compares PNGs and tracks the screen your agent last saw.** Give the agent a small image of the changed areas and a JSON map showing where they belong on the previous screen. Keep the full frame available if the agent needs more context.
 
 [![Watch the Platelet demo](docs/demo.gif)](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4)
 
 [Watch the demo · 22 seconds · 1080p](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4) · [Reproduce the 80.8% pixel reduction shown in the video](examples/marrow/) · [Sound effects in Blood](docs/sound/)
+
+## Stateful sessions
+
+```sh
+./platelet encode session before.png first.png > first.json
+./platelet encode session after.png update.png > update.json
+```
+
+The Blood CLI sends a full first image, then packed patches and optional scroll coordinates. An empty regions list means no PNG. Use `--refresh` whenever the agent loses its baseline. Exact RGBA comparison is the default.
+
+[Session format, options and parity checklist](docs/agent.md) · [Optional Python adapter](agent/) for live capture, MCP, Cua, replay and model-specific cost estimates. The adapter depends on pframes 0.2.0 and replaces its tile detector with Blood.
 
 ## Compared with pframes
 
@@ -51,7 +62,7 @@ Start with a full observation. Keep successive PNGs at the same viewport size an
 - **diff BEFORE AFTER OUT** compares decoded RGBA8 pixels in 64 × 64 tiles. It joins adjacent changed tiles into row runs and vertically merges matching runs. Extensive fragmentation or a packed area at least as large as the frame triggers a full-frame fallback. An existing output path is rejected even if nothing changed. Identical frames with a fresh output path produce an empty regions list, zero output dimensions and **no PNG**.
 - **focus INPUT X Y WIDTH HEIGHT OUT** extracts an in-bounds rectangle at native resolution.
 - **pack OUT INPUT...** assembles whole PNGs in input order. A shelf layout tries multiple row widths and prefers smaller areas, breaking ties toward a more square shape. Packing can add transparent padding.
-- All commands print JSON to stdout. Errors go to stderr and return status 2. All image dimensions are in physical pixels. A sample workflow for agent tools is in [SKILL.md](skills/platelet/SKILL.md).
+- The PNG commands print JSON to stdout. Errors go to stderr and return status 2. All image dimensions are in physical pixels. A sample workflow for agent tools is in [SKILL.md](skills/platelet/SKILL.md).
 
 ### Reading the map
 
