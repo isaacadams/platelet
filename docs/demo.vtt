@@ -12,10 +12,13 @@ the changes into one image with coordinates.
 384,540 pixels become 73,728.
 80.8% fewer pixels for this pair.
 
-00:12.000 --> 00:19.000
-42 Excalidraw frames, exact reconstruction.
-pframes (Python) 71.08 ms per update.
-Platelet (Blood) 13.11 ms per update.
+00:12.000 --> 00:15.800
+Full screens scored 4 of 6 with 4,851 tokens.
+pframes (Python) scored 3 with 3,825.
+
+00:15.800 --> 00:19.000
+Platelet (Blood) used 3,749 tokens, 23% fewer
+than full screens, and scored 2 of 6.
 
 00:19.000 --> 00:22.000
 Platelet · github.com/isaacadams/platelet

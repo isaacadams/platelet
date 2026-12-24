@@ -15,6 +15,8 @@ Your browser agent clicks **Save**. A button and status label change. Sending an
 ./platelet encode session after.png update.png > update.json
 ```
 
+Let Platelet create the session directory or use an existing private directory (mode 0700, no symlink). It stores the last screen there.
+
 The Blood CLI sends a full first image, then packed patches and optional scroll coordinates. An empty regions list means no PNG. Use `--refresh` whenever the agent loses its baseline. Exact RGBA comparison is the default.
 
 [Session format, options and parity checklist](docs/agent.md) · [Optional Python adapter](agent/) for live capture, MCP, Cua, replay and model-specific cost estimates. The adapter depends on pframes 0.2.0 and replaces its tile detector with Blood.
@@ -29,7 +31,7 @@ On six Excalidraw questions at 768 × 480, Qwen3-VL-2B used 3,749 total tokens w
 
 ## Compared with pframes
 
-The demo and comparison below use the [170367f build](https://github.com/isaacadams/platelet/tree/170367feb421c38cb1a08bad71441cbd90ae622a). See the [follow-up audit](AUDIT.md) for feature gaps, fixes and new performance measurements.
+The video compares [AI task results](benchmarks/ai/). The historical comparison below uses the [170367f build](https://github.com/isaacadams/platelet/tree/170367feb421c38cb1a08bad71441cbd90ae622a). See the [follow-up audit](AUDIT.md) for feature gaps, fixes and new performance measurements.
 
 On 42 Excalidraw frames, both Platelet and pframes configured for exact output reconstructed every frame pixel for pixel. Preparing each update took **13.11 ms with Platelet** and **71.08 ms with pframes** on our machine. Platelet sent more coordinate text. On a second sequence with scrolling and large changes, default pframes sent fewer pixels than Platelet and differed from the original on one frame.
 
@@ -94,7 +96,7 @@ An atlas point `(u, v)` inside a region maps to `(x + u - atlas_x, y + v - atlas
 
 ## Limits and verification
 
-Use trusted local PNGs in a private directory. The decoder reads the file into memory and limits each image to 32 million pixels. Pack accepts up to 128 inputs totaling at most 32 million pixels. Outputs have the same pixel limit. PNG metadata and color profiles are discarded. Changes to an entire layout, scrolling or animation can require a full refresh. Request the full image whenever the agent needs more context.
+Use trusted local PNGs in a private directory. Inputs must be regular files of at most 256 MiB each. The decoder limits each image to 32 million pixels. New PNGs are private to the current user. Pack accepts up to 128 inputs totaling at most 32 million pixels. Outputs have the same pixel limit. PNG metadata and color profiles are discarded. Changes to an entire layout, scrolling or animation can require a full refresh. Request the full image whenever the agent needs more context.
 
 Platelet is an explicit CLI. Capture screenshots in your existing browser or desktop tools and pass the files to the commands above. The standalone session command reports offline estimates. No automatic hooks are installed.
 

@@ -104,3 +104,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check_chain(Path(tmp))
     check_pack(Path(tmp))
 print("32-step RGBA chain, atlas layout, crop and input limit checks passed")
+
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    src = root / "huge.png"
+    Image.new("RGB", (1, 1)).save(src)
+    with src.open("ab") as file:
+        file.truncate(268_435_457)
+    for args in (["diff", src, src, root / "out.png"],
+                 ["pack", root / "out.png", src],
+                 ["tiles", "1", "1", "1", "1", "256", "0"]):
+        result = subprocess.run([EXE, *args], input=bytes(6), capture_output=True, timeout=5)
+        assert result.returncode != 0 and not (root / "out.png").exists(), args

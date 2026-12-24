@@ -34,3 +34,7 @@ assert encoder.encode(before).kind == "keyframe"
 assert encoder.encode(after).kind == "delta"
 assert encoder.encode(after).kind == "nochange"
 print(f"Passed {cases} mask comparisons and a three-step session")
+
+gray = np.zeros((8, 8), dtype=np.uint8)
+with np.testing.assert_raises(ValueError):
+    Encoder()._changed_tiles(gray, gray)

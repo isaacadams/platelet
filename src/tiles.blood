@@ -47,7 +47,7 @@ priv fn tiles(args: Vec<str>) -> u8 needs { std.sys.Stdio } fails { std.sys.IoEr
     let mean = std.num.parse_f64(args[5]) ?? -1.0
     let minimum = std.num.parse_u64(args[6]) ?? { return reject("invalid minimum") }
     if w == 0 || h == 0 || w > 32_000_000 || h > 32_000_000 || w * h > 32_000_000 ||
-        edge == 0 || edge > 32_000_000 || peak > 255 || mean < 0.0 {
+        edge == 0 || edge > 32_000_000 || peak > 255 || !(mean >= 0.0 && mean <= 255.0) {
         return reject("invalid detector settings")
     }
     let n = w * h * 3
@@ -72,7 +72,7 @@ pub fn mask_rgb(a: [u8], b: [u8], mut mask: [u8], w: u64, h: u64, edge: u64, pea
 
 priv fn fill_mask(a: [u8], b: [u8], mut mask: [u8], w: u64, h: u64, edge: u64, peak: u64, mean: f64, minimum: u64) -> u8 {
     if w == 0 || h == 0 || w > 32_000_000 || h > 32_000_000 || w * h > 32_000_000 ||
-        edge == 0 || edge > 32_000_000 || peak > 255 || mean < 0.0 ||
+        edge == 0 || edge > 32_000_000 || peak > 255 || !(mean >= 0.0 && mean <= 255.0) ||
         a.len() != w * h * 3 || b.len() != a.len() ||
         mask.len() != ((w + edge - 1) / edge) * ((h + edge - 1) / edge) { return 0 }
     let settings = Detector { peak, mean, minimum, channels: 3 }

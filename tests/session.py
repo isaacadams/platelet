@@ -94,3 +94,35 @@ for check in (sequence, drift):
     with TemporaryDirectory() as directory:
         check(Path(directory))
 print("Session checks passed")
+
+with TemporaryDirectory() as temp:
+    root = Path(temp)
+    state = root / "state"
+    src = root / "in-0.png"
+    _, first = send(root, 0, Image.new("RGB", (32, 32)))
+    output = root / "update.png"
+    subprocess.run([EXE, "focus", src, "0", "0", "16", "16", output],
+                   check=True, capture_output=True, umask=0o022)
+    for file in (first, output, state / "belief.rgba", state / "session.lock"):
+        assert not file.stat().st_mode & 0o077
+
+    def reject(directory):
+        target = root / "unexpected.png"
+        result = subprocess.run([EXE, "encode", directory, src, target],
+                                capture_output=True, timeout=5)
+        assert result.returncode != 0 and not target.exists(), result
+
+    state.chmod(0o755)
+    reject(state)
+    state.chmod(0o700)
+    alias = root / "alias"
+    alias.symlink_to(state)
+    reject(alias)
+    belief = state / "belief.rgba"
+    saved = belief.rename(root / "saved")
+    belief.symlink_to(saved)
+    reject(state)
+    belief.unlink()
+    with belief.open("wb") as f:
+        f.truncate(128_004_098)
+    reject(state)

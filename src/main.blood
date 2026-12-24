@@ -138,8 +138,17 @@ priv fn reject(message: str) -> u8 needs { std.sys.Stdio } {
     2
 }
 
+// Check the opened file before allocating, even for byte-identical diffs.
+priv fn png_bytes(path: str) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, .ReadNonBlock)?
+    defer { std.sys.Fs.close(move fd) ?? () }
+    let meta = std.sys.Fs.stat_fd(fd)?
+    if meta.kind != .File || meta.len > 268_435_456 { return [] }
+    std.sys.Fs.read_exact_at(fd, 0, meta.len)?
+}
+
 priv fn load_png(path: str) -> image.Image needs { std.sys.Fs } fails { std.sys.IoError, image.Error } {
-    image.png_decode(std.sys.Fs.read(path)?, image.Caps.default(), .Libpng)?
+    image.png_decode(png_bytes(path)?, image.Caps.default(), .Libpng)?
 }
 
 priv fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
@@ -161,11 +170,11 @@ priv fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { st
     if mode == "diff" && args.len() == 4 {
         // Validate one frame even when both inputs are identical. Bound the
         // extra compressed data kept for comparison on large noisy images.
-        let before = std.sys.Fs.read(args[1])?
+        let before = png_bytes(args[1])?
         let a = image.png_decode(before.view_of(), image.Caps.default(), .Libpng) ?? { return reject("cannot decode ${args[1]} as PNG") }
         source_pixels = a.pixels.len() / 4
         if before.len() > 8_388_608 { before = [] }
-        let after = std.sys.Fs.read(args[2])?
+        let after = png_bytes(args[2])?
         if before.is_empty() || !before.view_of().eq(after.view_of()) {
             let b = image.png_decode(after.view_of(), image.Caps.default(), .Libpng) ?? { return reject("cannot decode ${args[2]} as PNG") }
             if a.w != b.w || a.h != b.h { return reject("dimensions differ, refresh the full frame") }
@@ -212,14 +221,7 @@ priv fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { st
             image.png_encode(frame) ?? { return reject("PNG encoding failed") }
         }
         // Another writer may have claimed this name since the initial check.
-        let fd = std.sys.Fs.open(output, .CreateNew)?
-        std.sys.Fs.write_all(fd, png.view_of()) catch {
-            std.sys.IoError { .. } => {
-                std.sys.Fs.close(move fd) ?? ()
-                return reject("could not write $output")
-            }
-        }
-        std.sys.Fs.close(move fd)?
+        store_output(output, png)?
     }
     let report = Report { mode: move mode, source_pixels, output_pixels: size.area(), width: size.w, height: size.h, regions: move regions }
     std.sys.Stdio.write_out("${std.json.encode(report)}\n")?

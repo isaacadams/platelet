@@ -30,7 +30,7 @@ def _kernel(path):
 def _mask(self, cur, ref=None):
     config = self.cfg
     ref = self.belief if ref is None else ref
-    if ref.shape != cur.shape or cur.shape[2] != 3 or cur.dtype != np.uint8 or ref.dtype != np.uint8:
+    if cur.ndim != 3 or ref is None or ref.shape != cur.shape or cur.shape[2] != 3 or cur.dtype != np.uint8 or ref.dtype != np.uint8:
         raise ValueError("Platelet requires equally sized RGB8 frames")
     height, width, _ = cur.shape
     legacy = config.detector == "legacy"
