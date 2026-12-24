@@ -27,7 +27,7 @@ blood build -o platelet
 python3 examples/demo.py demo
 ```
 
-The demo uses Python's standard library to create two synthetic checkout screens in a **new** directory. Compare `demo/before.png`, `demo/after.png`, `demo/atlas.png` and `demo/map.json`.
+The demo uses Python's standard library to create two synthetic checkout screens in a **new** directory. Compare `demo/before.png`, `demo/after.png`, `demo/changes.png` and `demo/map.json`.
 
 | Measured on the demo | Dimensions | Pixels |
 | --- | --- | ---: |

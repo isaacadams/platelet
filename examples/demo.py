@@ -44,7 +44,7 @@ def demo(folder):
     before, after = folder / "before.png", folder / "after.png"
     fixture(before, False)
     fixture(after, True)
-    result = subprocess.check_output([EXE, "diff", before, after, folder / "atlas.png"])
+    result = subprocess.check_output([EXE, "diff", before, after, folder / "changes.png"])
     (folder / "map.json").write_bytes(result)
     print(json.dumps(json.loads(result), indent=2))
 
