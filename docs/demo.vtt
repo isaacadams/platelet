@@ -1,19 +1,21 @@
 WEBVTT
 
-00:00.100 --> 00:04.820
-Your AI agent clicked Save. Why send it the whole screen again?
+00:00.000 --> 00:04.000
+The agent clicks Save. Only two areas change.
+Why send the whole screen again?
 
-00:04.820 --> 00:10.180
-Platelet compares two screenshots and packs the changed areas into one small image.
+00:04.000 --> 00:09.000
+Platelet compares the screenshots and packs
+the changes into one image with coordinates.
 
-00:10.180 --> 00:15.950
-A map tells the agent where each piece belongs. Here, that's 80 percent fewer pixels.
+00:09.000 --> 00:12.000
+384,540 pixels become 73,728.
+80.8% fewer pixels for this pair.
 
-00:15.950 --> 00:22.450
-We tested forty-two drawing frames against pframes. Both tools could reconstruct every pixel with exact settings.
+00:12.000 --> 00:19.000
+42 Excalidraw frames, exact reconstruction.
+pframes (Python) 71.08 ms per update.
+Platelet (Blood) 13.11 ms per update.
 
-00:22.450 --> 00:28.780
-Platelet took thirteen milliseconds per update on our machine. pframes took seventy-one.
-
-00:28.780 --> 00:31.900
-Platelet. Built with Blood.
+00:19.000 --> 00:22.000
+Platelet · github.com/isaacadams/platelet
