@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory() as folder:
     fixture(b, True)
     out = root / "out.png"
     assert run("diff", a, a, out)["regions"] == [] and not out.exists()
+    run("diff", __file__, __file__, root / "invalid-pair.png", ok=False)
     result = run("diff", a, b, out)
     assert out.exists() and result["output_pixels"] == 32768
     assert [(r["x"], r["y"]) for r in result["regions"]] == [(832, 0), (64, 512)]

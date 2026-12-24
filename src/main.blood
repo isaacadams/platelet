@@ -63,6 +63,7 @@ priv fn changed(a: image.Image, b: image.Image) -> Vec<Region> {
             if regions.len() > 128 { return [frame] }
         }
         if x > start { extend(mut regions, Region { x: start, y, w: x - start, h }) }
+        if regions.len() > 128 { return [frame] }
         y += h
     }
     regions
@@ -124,9 +125,7 @@ priv fn render(images: Vec<image.Image>, regions: Vec<Region>, size: Size) -> im
         for row in 0..r.h {
             let from = ((r.y + row) * src.w.to_u64() + r.x) * 4
             let dest = ((r.atlas_y + row) * size.w + r.atlas_x) * 4
-            for i in 0..(r.w * 4) {
-                pixels[dest + i] = src.pixels[from + i]
-            }
+            pixels.copy_from_slice(dest, src.pixels.view_of(), from, r.w * 4)
         }
     }
     image.Image { w: size.w.to_u32(), h: size.h.to_u32(), pixels }
@@ -152,18 +151,27 @@ priv fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { st
     let images: Vec<image.Image> = []
     let regions: Vec<Region> = []
     let source_pixels: u64 = 0
-    let output: str = ""
+    // Reject a stale output before reading or decoding any input.
+    let output = if mode == "pack" && args.len() >= 3 { args[1].clone() }
+        else if (mode == "focus" && args.len() == 7) || (mode == "diff" && args.len() == 4) { args[args.len() - 1].clone() }
+        else { return reject(USAGE) }
+    if std.sys.Fs.exists(output)? { return reject("output already exists: $output") }
     if mode == "diff" && args.len() == 4 {
-        output = args[3].clone()
-        let a = load_png(args[1]) ?? { return reject("cannot decode ${args[1]} as PNG") }
-        let b = load_png(args[2]) ?? { return reject("cannot decode ${args[2]} as PNG") }
-        if a.w != b.w || a.h != b.h { return reject("dimensions differ, refresh the full frame") }
-        source_pixels = b.pixels.len() / 4
-        regions = changed(a, b)
-        images.push(move b)
+        // Validate one frame even when both inputs are identical. Bound the
+        // extra compressed data kept for comparison on large noisy images.
+        let before = std.sys.Fs.read(args[1])?
+        let a = image.png_decode(before.view_of(), image.Caps.default(), .Libpng) ?? { return reject("cannot decode ${args[1]} as PNG") }
+        source_pixels = a.pixels.len() / 4
+        if before.len() > 8_388_608 { before = [] }
+        let after = std.sys.Fs.read(args[2])?
+        if before.is_empty() || !before.view_of().eq(after.view_of()) {
+            let b = image.png_decode(after.view_of(), image.Caps.default(), .Libpng) ?? { return reject("cannot decode ${args[2]} as PNG") }
+            if a.w != b.w || a.h != b.h { return reject("dimensions differ, refresh the full frame") }
+            regions = changed(a, b)
+            images.push(move b)
+        }
     } else if mode == "pack" && args.len() >= 3 {
         if args.len() > 130 { return reject("maximum 128 inputs") }
-        output = args[1].clone()
         for i in 2..args.len() {
             let src = load_png(args[i]) ?? { return reject("cannot decode ${args[i]} as PNG") }
             source_pixels += src.pixels.len() / 4
@@ -172,7 +180,6 @@ priv fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { st
             images.push(move src)
         }
     } else if mode == "focus" && args.len() == 7 {
-        output = args[6].clone()
         let src = load_png(args[1]) ?? { return reject("cannot decode ${args[1]} as PNG") }
         source_pixels = src.pixels.len() / 4
         let x = std.num.parse_u64(args[2]) ?? { return reject("invalid X") }
@@ -194,11 +201,14 @@ priv fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { st
         size = arrange(mut regions)
     }
     if size.area() > 32_000_000 { return reject("atlas exceeds 32 MP") }
-    // A stale atlas must never accompany an empty diff.
-    if std.sys.Fs.exists(output)? { return reject("output already exists: $output") }
     if !regions.is_empty() {
-        let frame = render(images, regions, size)
-        let png = image.png_encode(frame) ?? { return reject("PNG encoding failed") }
+        // A full-frame fallback already has the exact RGBA canvas we need.
+        let png = if regions.len() == 1 && size.area() == source_pixels {
+            image.png_encode(images[0]) ?? { return reject("PNG encoding failed") }
+        } else {
+            let frame = render(images, regions, size)
+            image.png_encode(frame) ?? { return reject("PNG encoding failed") }
+        }
         // Another writer may have claimed this name since the initial check.
         let fd = std.sys.Fs.open(output, .CreateNew)?
         std.sys.Fs.write_all(fd, png.view_of()) catch {
@@ -270,4 +280,16 @@ test "multiple packed inputs retain their pixel values" {
     let decoded = image.png_decode(encoded, image.Caps.default(), .Libpng)?
     assert decoded.pixels[0] == 51 && decoded.pixels[4] == 18
     assert decoded.pixels[3] == 255 && decoded.pixels[7] == 64
+}
+
+test "rightmost run also counts towards the 128 region cap" {
+    // A single row with 129 separated dirty tiles, ending on the final pixel.
+    let w = 256 * 64 + 1
+    let a = image.Image { w: w.to_u32(), h: 1, pixels: Vec.filled(w * 4, 0) }
+    let b = image.Image { w: w.to_u32(), h: 1, pixels: Vec.filled(w * 4, 0) }
+    for i in 0..128 { b.pixels[i * 128 * 4] = 1 }
+    assert changed(a, b).len() == 128
+    b.pixels[(w - 1)*4] = 1
+    let regions = changed(a, b)
+    assert regions.len() == 1 && regions[0].w == w
 }

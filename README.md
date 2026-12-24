@@ -10,6 +10,8 @@ Your browser agent clicks **Save**. A button and status label change. Sending an
 
 ## Compared with pframes
 
+The demo and comparison below use the [170367f build](https://github.com/isaacadams/platelet/tree/170367feb421c38cb1a08bad71441cbd90ae622a). See the [follow-up audit](AUDIT.md) for feature gaps, fixes and new performance measurements.
+
 On 42 Excalidraw frames, both Platelet and pframes configured for exact output reconstructed every frame pixel for pixel. Preparing each update took **13.11 ms with Platelet** and **71.08 ms with pframes** on our machine. Platelet sent more coordinate text. On a second sequence with scrolling and large changes, default pframes sent fewer pixels than Platelet and differed from the original on one frame.
 
 [See both workloads, settings, raw timings and reproduction steps](benchmarks/). These measurements cover local image processing. Model costs depend on how your agent sends the images.
@@ -82,4 +84,5 @@ blood test
 python3 examples/check.py
 # Optional randomized, pixel-for-pixel reconstruction checks with Pillow installed
 python3 tests/reconstruct.py
+python3 tests/workflows.py
 ```
