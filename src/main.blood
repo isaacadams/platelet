@@ -194,11 +194,20 @@ priv fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { st
         size = arrange(mut regions)
     }
     if size.area() > 32_000_000 { return reject("atlas exceeds 32 MP") }
+    // A stale atlas must never accompany an empty diff.
+    if std.sys.Fs.exists(output)? { return reject("output already exists: $output") }
     if !regions.is_empty() {
-        if std.sys.Fs.exists(output)? { return reject("output already exists: $output") }
         let frame = render(images, regions, size)
         let png = image.png_encode(frame) ?? { return reject("PNG encoding failed") }
-        std.sys.Fs.write(output, png)?
+        // Another writer may have claimed this name since the initial check.
+        let fd = std.sys.Fs.open(output, .CreateNew)?
+        std.sys.Fs.write_all(fd, png.view_of()) catch {
+            std.sys.IoError { .. } => {
+                std.sys.Fs.close(move fd) ?? ()
+                return reject("could not write $output")
+            }
+        }
+        std.sys.Fs.close(move fd)?
     }
     let report = Report { mode: move mode, source_pixels, output_pixels: size.area(), width: size.w, height: size.h, regions: move regions }
     std.sys.Stdio.write_out("${std.json.encode(report)}\n")?

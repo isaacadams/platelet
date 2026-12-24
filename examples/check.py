@@ -26,7 +26,14 @@ with tempfile.TemporaryDirectory() as folder:
     result = run("diff", a, b, out)
     assert out.exists() and result["output_pixels"] == 32768
     assert [(r["x"], r["y"]) for r in result["regions"]] == [(832, 0), (64, 512)]
+    existing = out.read_bytes()
     run("diff", a, b, out, ok=False)
+    run("diff", a, a, out, ok=False)
+    assert out.read_bytes() == existing
+    link = root / "dangling.png"
+    link.symlink_to(root / "missing.png")
+    run("diff", a, b, link, ok=False)
+    assert not (root / "missing.png").exists()
     run("diff", a, out, root / "mismatch.png", ok=False)
     crop = root / "crop.png"
     assert run("focus", b, 0, 0, 22, 33, crop)["output_pixels"] == 726

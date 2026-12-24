@@ -1,10 +1,18 @@
 # Platelet
 
-Send a vision agent the parts of a screenshot that changed. Platelet compares two local PNGs and packs the changed regions into a smaller PNG with a JSON coordinate map. The agent can request additional context from the original frame. No network access or model credentials are needed at runtime.
+Your browser agent clicks **Save**. A button and status label change. Sending another full screenshot repeats almost everything the agent has already seen.
+
+**Platelet is a local CLI that compares two PNGs.** Give the agent a small image of the changed areas and a JSON map showing where they belong on the previous screen. Keep the full frame available if the agent needs more context.
 
 [![Watch the Platelet demo](docs/demo.gif)](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4)
 
-[Watch with sound · 18 seconds · 1080p](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4) · [Reproduce the 80.8% pixel reduction shown in the video](examples/marrow/)
+[Watch the narrated demo · 32 seconds · 1080p](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4) · [Reproduce the 80.8% pixel reduction shown in the video](examples/marrow/) · [Transcript](docs/demo.vtt)
+
+## Compared with pframes
+
+On 42 Excalidraw frames, both Platelet and pframes configured for exact output reconstructed every frame pixel for pixel. Preparing each update took **13.11 ms with Platelet** and **71.08 ms with pframes** on our machine. Platelet sent more coordinate text. On a second sequence with scrolling and large changes, default pframes sent fewer pixels than Platelet and differed from the original on one frame.
+
+[See both workloads, settings, raw timings and reproduction steps](benchmarks/). These measurements cover local image processing. Model costs depend on how your agent sends the images.
 
 ## Build and try
 
@@ -38,7 +46,7 @@ Start with a full observation. Keep successive PNGs at the same viewport size an
 ./platelet pack review.png changes.png context.png > review.json
 ```
 
-- **diff BEFORE AFTER OUT** compares decoded RGBA8 pixels in 64 × 64 tiles. It joins adjacent changed tiles into row runs and vertically merges matching runs. Extensive fragmentation or a packed area at least as large as the frame triggers a full-frame fallback. Identical frames produce an empty regions list, zero output dimensions and **no PNG**.
+- **diff BEFORE AFTER OUT** compares decoded RGBA8 pixels in 64 × 64 tiles. It joins adjacent changed tiles into row runs and vertically merges matching runs. Extensive fragmentation or a packed area at least as large as the frame triggers a full-frame fallback. An existing output path is rejected even if nothing changed. Identical frames with a fresh output path produce an empty regions list, zero output dimensions and **no PNG**.
 - **focus INPUT X Y WIDTH HEIGHT OUT** extracts an in-bounds rectangle at native resolution.
 - **pack OUT INPUT...** assembles whole PNGs in input order. A shelf layout tries multiple row widths and prefers smaller areas, breaking ties toward a more square shape. Packing can add transparent padding.
 - All commands print JSON to stdout. Errors go to stderr and return status 2. All image dimensions are in physical pixels. A sample workflow for agent tools is in [SKILL.md](skills/platelet/SKILL.md).

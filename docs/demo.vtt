@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00.100 --> 00:04.820
+Your AI agent clicked Save. Why send it the whole screen again?
+
+00:04.820 --> 00:10.180
+Platelet compares two screenshots and packs the changed areas into one small image.
+
+00:10.180 --> 00:15.950
+A map tells the agent where each piece belongs. Here, that's 80 percent fewer pixels.
+
+00:15.950 --> 00:22.450
+We tested forty-two drawing frames against pframes. Both tools could reconstruct every pixel with exact settings.
+
+00:22.450 --> 00:28.780
+Platelet took thirteen milliseconds per update on our machine. pframes took seventy-one.
+
+00:28.780 --> 00:31.900
+Platelet. Built with Blood.
