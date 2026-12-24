@@ -1,0 +1,5 @@
+Package {
+    name: "platelet"
+    entry: "platelet.main"
+    deps: [Dep { name: "image", source: .Blood }]
+}

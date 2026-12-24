@@ -1,0 +1,73 @@
+# Platelet
+
+Send a vision agent the parts of a screenshot that changed. Platelet compares two local PNGs and packs the changed regions into a smaller PNG with a JSON coordinate map. The agent can request additional context from the original frame. No network access or model credentials are needed at runtime.
+
+## Build and try
+
+Use [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22) with Clang 16 or newer. The first build needs network access for the pinned Blood image package. Tested on Linux x86-64.
+
+```sh
+blood pkg fetch
+blood check
+blood test
+blood build -o platelet
+./platelet --help
+python3 examples/demo.py demo
+```
+
+The demo uses Python's standard library to create two synthetic checkout screens in a **new** directory. Compare `demo/before.png`, `demo/after.png`, `demo/atlas.png` and `demo/map.json`.
+
+| Measured on the demo | Dimensions | Pixels |
+| --- | --- | ---: |
+| Full second frame | 960 × 640 | 614,400 |
+| Packed changes | 256 × 128 | 32,768 |
+
+That's **94.7% fewer pixels** in this deliberately sparse example, including atlas padding. Model billing depends on resizing, tiling, caching and follow-up requests. No token, cost or task accuracy benchmark has been run.
+
+## Use with an agent
+
+Start with a full observation. Keep successive PNGs at the same viewport size and scale, and use a fresh output path for each call. These examples use the demo files.
+
+```sh
+./platelet diff demo/before.png demo/after.png changes.png > changes.json
+./platelet focus demo/after.png 32 480 256 160 context.png > context.json
+./platelet pack review.png changes.png context.png > review.json
+```
+
+- **diff BEFORE AFTER OUT** compares decoded RGBA8 pixels in 64 × 64 tiles. It joins adjacent changed tiles into row runs and vertically merges matching runs. Extensive fragmentation or a packed area at least as large as the frame triggers a full-frame fallback. Identical frames produce an empty regions list, zero output dimensions and **no PNG**.
+- **focus INPUT X Y WIDTH HEIGHT OUT** extracts an in-bounds rectangle at native resolution.
+- **pack OUT INPUT...** assembles whole PNGs in input order. A shelf layout tries multiple row widths and prefers smaller areas, breaking ties toward a more square shape. Packing can add transparent padding.
+- All commands print JSON to stdout. Errors go to stderr and return status 2. All image dimensions are in physical pixels. A sample workflow for agent tools is in [SKILL.md](skills/platelet/SKILL.md).
+
+### Reading the map
+
+For `diff`, the report describes the second frame only. For `pack`, `input` is the zero-based position of the source PNG after the output path. For `focus` and `diff`, `input` is zero.
+
+```json
+{
+  "mode": "diff",
+  "source_pixels": 614400,
+  "output_pixels": 32768,
+  "width": 256,
+  "height": 128,
+  "regions": [
+    {"input": 0, "x": 832, "y": 0, "w": 64, "h": 64, "atlas_x": 0, "atlas_y": 0},
+    {"input": 0, "x": 64, "y": 512, "w": 192, "h": 128, "atlas_x": 64, "atlas_y": 0}
+  ]
+}
+```
+
+An atlas point `(u, v)` inside a region maps to `(x + u - atlas_x, y + v - atlas_y)` in its source image. The origin is the top left. Right and bottom edges are exclusive. Ignore points outside the regions. To reconstruct the second frame, copy each rectangle onto the baseline at its original coordinates, replacing all four channels.
+
+## Limits and verification
+
+Use trusted local PNGs in a private directory. The decoder reads the file into memory and limits each image to 32 million pixels. Pack accepts up to 128 inputs totaling at most 32 million pixels. Outputs have the same pixel limit. PNG metadata and color profiles are discarded. Changes to an entire layout, scrolling or animation can require a full refresh. Request the full image whenever the agent needs more context.
+
+Platelet is an explicit CLI. Capture screenshots in your existing browser or desktop tools and pass the files to the commands above. No automatic hooks or token accounting are installed.
+
+```sh
+blood test
+python3 examples/check.py
+# Optional randomized, pixel-for-pixel reconstruction checks with Pillow installed
+python3 tests/reconstruct.py
+```
