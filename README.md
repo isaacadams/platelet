@@ -2,6 +2,10 @@
 
 Send a vision agent the parts of a screenshot that changed. Platelet compares two local PNGs and packs the changed regions into a smaller PNG with a JSON coordinate map. The agent can request additional context from the original frame. No network access or model credentials are needed at runtime.
 
+[![Watch the platelet demo](docs/demo.gif)](docs/demo.mp4)
+
+[Watch with sound · 18 seconds · 1080p](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4)
+
 ## Build and try
 
 Use [Blood 0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22) with Clang 16 or newer. The first build needs network access for the pinned Blood image package. Tested on Linux x86-64.
