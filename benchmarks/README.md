@@ -1,5 +1,7 @@
 # How much does a screenshot update cost to prepare?
 
+[AI task results, including follow-ups, elapsed time and cost assumptions](ai/)
+
 The demo and comparison below use the [170367f build](https://github.com/isaacadams/platelet/tree/170367feb421c38cb1a08bad71441cbd90ae622a). See the [follow-up audit](../AUDIT.md) for feature gaps, fixes and new performance measurements.
 
 On the 42-frame Excalidraw recording bundled with [pframes 0.2.0](https://pypi.org/project/pframes/0.2.0/), Platelet took **13.11 ms per update**. The pframes configuration that reproduced every frame took **71.08 ms**. Platelet produced more text metadata. On our second sequence, default pframes sent the fewest pixels and missed one exact match.

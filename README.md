@@ -19,6 +19,14 @@ The Blood CLI sends a full first image, then packed patches and optional scroll 
 
 [Session format, options and parity checklist](docs/agent.md) · [Optional Python adapter](agent/) for live capture, MCP, Cua, replay and model-specific cost estimates. The adapter depends on pframes 0.2.0 and replaces its tile detector with Blood.
 
+The [pinned upstream compatibility run](https://github.com/isaacadams/platelet/actions/runs/51676058695) passed 472 tests with the shared Blood detector and pframes integrations. The standalone CLI has a different interface.
+
+## AI task results
+
+On six Excalidraw questions at 768 × 480, Qwen3-VL-2B used 3,749 total tokens with Platelet, 3,825 with pframes and 4,851 with full screenshots. **Accuracy was lower with Platelet** at 2/6 correct, versus 3/6 with pframes and 4/6 with full screenshots. At 384 × 240 the full images used the fewest tokens. Use a fresh full frame when a decision needs spatial context.
+
+[See all 36 attempts, scoring, time and cost assumptions](benchmarks/ai/)
+
 ## Compared with pframes
 
 The demo and comparison below use the [170367f build](https://github.com/isaacadams/platelet/tree/170367feb421c38cb1a08bad71441cbd90ae622a). See the [follow-up audit](AUDIT.md) for feature gaps, fixes and new performance measurements.
@@ -47,7 +55,7 @@ The demo uses Python's standard library to create two synthetic checkout screens
 | Full second frame | 960 × 640 | 614,400 |
 | Packed changes | 256 × 128 | 32,768 |
 
-That's **94.7% fewer pixels** in this deliberately sparse example, including atlas padding. Model billing depends on resizing, tiling, caching and follow-up requests. No token, cost or task accuracy benchmark has been run.
+That's **94.7% fewer pixels** in this deliberately sparse example, including atlas padding. Model billing depends on resizing, tiling, caching and follow-up requests. The [AI task comparison](benchmarks/ai/) measures model usage on a separate Excalidraw recording.
 
 ## Use with an agent
 
@@ -88,7 +96,7 @@ An atlas point `(u, v)` inside a region maps to `(x + u - atlas_x, y + v - atlas
 
 Use trusted local PNGs in a private directory. The decoder reads the file into memory and limits each image to 32 million pixels. Pack accepts up to 128 inputs totaling at most 32 million pixels. Outputs have the same pixel limit. PNG metadata and color profiles are discarded. Changes to an entire layout, scrolling or animation can require a full refresh. Request the full image whenever the agent needs more context.
 
-Platelet is an explicit CLI. Capture screenshots in your existing browser or desktop tools and pass the files to the commands above. No automatic hooks or token accounting are installed.
+Platelet is an explicit CLI. Capture screenshots in your existing browser or desktop tools and pass the files to the commands above. The standalone session command reports offline estimates. No automatic hooks are installed.
 
 ```sh
 blood test
@@ -96,4 +104,5 @@ python3 examples/check.py
 # Optional randomized, pixel-for-pixel reconstruction checks with Pillow installed
 python3 tests/reconstruct.py
 python3 tests/workflows.py
+python3 tests/session.py
 ```

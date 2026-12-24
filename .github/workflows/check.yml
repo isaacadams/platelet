@@ -32,3 +32,8 @@ jobs:
           "$RUNNER_TEMP/test-env/bin/python" tests/reconstruct.py
           "$RUNNER_TEMP/test-env/bin/python" tests/workflows.py
           "$RUNNER_TEMP/test-env/bin/python" tests/session.py
+      - name: Validate published AI measurements and scores
+        working-directory: benchmarks/ai
+        run: |
+          python3 report.py small.jsonl
+          python3 report.py large.jsonl
