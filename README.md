@@ -6,7 +6,7 @@ Your browser agent clicks **Save**. A button and status label change. Sending an
 
 [![Watch the Platelet demo](docs/demo.gif)](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4)
 
-[Watch the demo · 22 seconds · 1080p](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4) · [Reproduce the 80.8% pixel reduction shown in the video](examples/marrow/) · [Sound effects in Blood](docs/sound/)
+[Watch with sound · 24 seconds · 1080p](https://raw.githubusercontent.com/isaacadams/platelet/main/docs/demo.mp4) · [Made with Bloodshot](docs/bloodshot/) · [Transcript](docs/demo.vtt) · [Reproduce the 80.8% pixel reduction](examples/marrow/)
 
 ## Stateful sessions
 

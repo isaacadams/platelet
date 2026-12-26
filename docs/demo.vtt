@@ -1,24 +1,25 @@
 WEBVTT
 
 00:00.000 --> 00:04.000
-The agent clicks Save. Only two areas change.
-Why send the whole screen again?
+One click changes two small areas.
+Why resend the whole screenshot?
 
-00:04.000 --> 00:09.000
-Platelet compares the screenshots and packs
-the changes into one image with coordinates.
+00:04.000 --> 00:08.000
+Platelet compares the two screenshots
+and marks the changes.
 
-00:09.000 --> 00:12.000
-384,540 pixels become 73,728.
-80.8% fewer pixels for this pair.
+00:08.000 --> 00:12.000
+The update packs 384,540 pixels into 73,728.
+That's 80.8% fewer pixels on this pair.
 
-00:12.000 --> 00:15.800
-Full screens scored 4 of 6 with 4,851 tokens.
-pframes (Python) scored 3 with 3,825.
+00:12.000 --> 00:16.000
+In six visual questions, Platelet used
+3,749 tokens. Python's pframes used 3,825.
 
-00:15.800 --> 00:19.000
-Platelet (Blood) used 3,749 tokens, 23% fewer
-than full screens, and scored 2 of 6.
+00:16.000 --> 00:20.000
+Full screens used 4,851 tokens but scored
+4 of 6. pframes scored 3 and Platelet 2.
 
-00:19.000 --> 00:22.000
-Platelet · github.com/isaacadams/platelet
+00:20.000 --> 00:24.000
+Platelet · Built with Blood
+github.com/isaacadams/platelet
